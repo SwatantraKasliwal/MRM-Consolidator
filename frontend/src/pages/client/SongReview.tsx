@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, CheckCheck, ChevronRight, CircleCheck, CircleDot, Circle, Clock, Download, Link2, ListMusic, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CheckCheck, ChevronRight, CircleCheck, CircleDot, Circle, Clock, Download, Ellipsis, Link2, ListMusic, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import { ConfirmDialog, Dropdown, Guide, LockToggle } from '../../components/ui'
 import { useFlag, usePeek } from '../../lib/peek'
 import type { CleanDecisionIn } from '../../lib/api'
@@ -285,8 +285,23 @@ export default function SongReview({ d, save: rawSave, act, stage1, complete }: 
   const lockList = () => { setListLock(!listLock); listPeek.set(false) }
   // how the numbers add up: one paragraph, folded away so the song has the room
   const [sumOpen, setSumOpen] = useStored('mrm-sum-open', false)
+  // the stage bar (Mark as completed, Download stage 1 LNV) and the summary (which list, Download Excel, progress,
+  // last updated song): in the ⋯ menu at the end of the tabs, so the songs get the room (H)
+  const [more, setMore] = useState(false)
+  const moreBtn = useRef<HTMLButtonElement>(null)
+  const morePop = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!more) return
+    // a click anywhere else closes it – not one in a list it opened (those menus sit on top of the page)
+    const away = (e: Event) => {
+      const t = e.target as Element
+      if (!morePop.current?.contains(t) && !moreBtn.current?.contains(t) && !t.closest?.('.dd-menu, .modal-backdrop')) setMore(false)
+    }
+    window.addEventListener('pointerdown', away, true)
+    return () => window.removeEventListener('pointerdown', away, true)
+  }, [more])
   const pick = (id: string) => { setSelectedId(id); if (!listLock) listPeek.set(false) }
-  useKeys({ w: lockList, '/': () => { if (!listLock) listPeek.set(true); searchRef.current?.focus() }, '?': () => setHelp((h) => !h) })
+  useKeys({ w: lockList, '/': () => { if (!listLock) listPeek.set(true); searchRef.current?.focus() }, '?': () => setHelp((h) => !h), h: () => setMore((m) => !m), escape: () => setMore(false) })
   const lockBtn = <LockToggle className="sm-nav wide-btn" locked={listLock} what="song list" toggle={lockList} label={<span>{listLock ? 'List locked' : 'Lock list'}</span>} />
   const sorts = section === 'songs' ? SORTS : SORTS.slice(0, 2)
   // the step's numbers: the matches to check, in Original, Other version, Deleted – and checked
@@ -336,9 +351,8 @@ export default function SongReview({ d, save: rawSave, act, stage1, complete }: 
 
   return (
     <section className="cs-body rv">
-      {/* the end of the step: mark it completed – its LNV goes on to LNV vs IPRS – and the download */}
-      <CompleteBar clientId={clientId} stage1={stage1} needs={progress.needs} flush={() => commit()} complete={complete} />
       {/* the two views of the step: the songs to review, and everything saved – what goes into the LNV */}
+      <div className="rv-top">
       <div className="rv-views">
         <button type="button" className={view === 'review' ? 'on' : ''} onClick={() => setView('review')}>Review songs<span>{n(d.cases.filter((c) => !c.auto && !isDone(c)).length)} open</span></button>
         <button type="button" className={`rv-view-saved ${view === 'saved' ? 'on' : ''}`} onClick={showSaved} title="Every saved answer and what it puts into the LNV">
@@ -350,15 +364,22 @@ export default function SongReview({ d, save: rawSave, act, stage1, complete }: 
             title: 'Songs the app could not decide: compare and pick an answer', go: () => { pickSection('songs'); setShow('todo') } },
           { label: progress.sure ? `Confirm ${n(progress.sure)} app answer${progress.sure > 1 ? 's' : ''}` : "App's answers confirmed", left: progress.sure,
             title: 'The app has an answer: check it and tick it', go: () => { pickSection('songs'); setShow('todo') } },
-          { label: stage1 ? 'Completed' : 'Mark as completed', left: stage1 ? 0 : progress.needs + progress.sure, title: 'See every saved answer, download the stage 1 LNV and mark the step completed', go: showSaved },
+          { label: stage1 ? 'Completed' : 'Mark as completed', left: stage1 ? 0 : progress.needs + progress.sure, title: 'See every saved answer, download the stage 1 LNV and mark the step completed', go: () => { showSaved(); setMore(true) } },
         ]} />
+        <button ref={moreBtn} type="button" className={`rv-more-btn ${more ? 'on' : ''} ${stage1?.changed ? 'warn' : ''}`} onClick={() => setMore(!more)} aria-expanded={more} aria-haspopup="dialog"
+          aria-label="Stage 1 LNV and summary" title={`${stage1?.changed ? 'Answers changed since the step was completed – complete it again. ' : ''}Mark as completed, Download stage 1 LNV, which list, Download Excel, progress and the last updated song (H)`}><Ellipsis size={18} /></button>
       </div>
+
+      {/* the summary, over the songs while it is open: Esc, H or a click elsewhere closes it */}
+      {more && <div ref={morePop} className="rv-pop" role="dialog" aria-label="Stage 1 LNV and summary">
+        {/* the end of the step: mark it completed – its LNV goes on to LNV vs IPRS – and the download */}
+        <CompleteBar clientId={clientId} stage1={stage1} needs={progress.needs} flush={() => commit()} complete={complete} />
 
       {/* the four lists in one dropdown, the only place that gives their counts: exact and possible matches (one per LNV
           row), Not in the LNV, New row, Deleted songs – on screen whether the song list is open or not */}
       {view === 'review' && (
         <div className="rv-lists">
-          <Dropdown className="rv-list-dd" label="Which list" value={section} onChange={pickSection} menuWidth={400}
+          <Dropdown className="rv-list-dd" label="Which list" value={section} onChange={(v) => { pickSection(v); setMore(false) }} menuWidth={400}
             shown={<span className="ls-shown"><b>{SECTION[section]}</b><span className="ls-n">{n(sizeOf[section])}</span>{section === 'songs' && matchCounts}</span>}
             options={[
               { value: 'songs', label: <ListOpt name="Songs" count={sizeOf.songs} />, hint: matchCounts },
@@ -385,7 +406,7 @@ export default function SongReview({ d, save: rawSave, act, stage1, complete }: 
             const Icon = k === 'done' || k === 'complete' ? CircleCheck : k === 'part' ? CircleDot : Circle
             const id: Show = k === 'todo' ? 'new' : k
             return (
-              <button key={k} type="button" className={`pg-item ${k} ${show === id ? 'on' : ''}`} aria-pressed={show === id} onClick={() => { setShow(show === id ? 'all' : id); setSelectedId(null) }}
+              <button key={k} type="button" className={`pg-item ${k} ${show === id ? 'on' : ''}`} aria-pressed={show === id} onClick={() => { setShow(show === id ? 'all' : id); setSelectedId(null); setMore(false) }}
                 title={k === 'todo' ? 'No match of these songs is answered yet' : k === 'part' ? 'Some matches of these songs are answered, others still to check'
                   : k === 'done' ? 'Every match checked – see the song in the LNV (Preview in LNV) and save it to complete it' : 'Saved to the LNV after their preview'}>
                 <Icon size={15} /><span>{STATUS[k]}</span><b>{n(states[k])}</b><small>{k === 'todo' ? 'not started' : k === 'part' ? 'in progress' : k === 'done' ? 'to save to the LNV' : 'saved to the LNV'}</small>
@@ -397,7 +418,7 @@ export default function SongReview({ d, save: rawSave, act, stage1, complete }: 
           <span className="muted pg-note">{n(states.answered)} of {n(states.matches)} matches answered</span>
         </div>
       )}
-      <LastUpdated last={updates.last} has={(k) => !!whereIs(k)} open={(k) => whereIs(k)?.()} nameOf={(k) => families.find((f) => f.id === k)?.title} />
+      <LastUpdated last={updates.last} has={(k) => !!whereIs(k)} open={(k) => { whereIs(k)?.(); setMore(false) }} nameOf={(k) => families.find((f) => f.id === k)?.title} />
       </div>
 
       {view === 'review' && d.wins.length > 0 && <Wins wins={d.wins} source={d.source} save={save} />}
@@ -413,6 +434,8 @@ export default function SongReview({ d, save: rawSave, act, stage1, complete }: 
           </p>
         )
       })()}
+      </div>}
+      </div>
 
       {view === 'undo' ? <UndoView key={undoSong ?? ''} song={undoSong} flush={() => commit()} act={act} version={d} /> : view === 'saved' ? <SavedView saved={saved} d={d} open={openCase} undo={(c) => answer(c, null, false)} flush={() => commit()} /> :
       <div className={`sm-review ${listLock ? 'locked' : 'auto'} ${!listLock && listPeek.open ? 'peek' : ''}`}>
@@ -430,7 +453,7 @@ export default function SongReview({ d, save: rawSave, act, stage1, complete }: 
                 placeholder={section === 'songs' ? 'Search in Songs: song, writer, ISRC, LNV row…' : `Search in ${SECTION[section]}…`} /></label>
               <LockToggle className="icon-btn" locked={listLock} what="song list" toggle={lockList} />
             </div>
-            {help && <div className="rv-keys"><span><Kbd>↑</Kbd><Kbd>↓</Kbd> move</span><span><Kbd>Enter</Kbd> accept</span><span><Kbd>S</Kbd> same</span><span><Kbd>N</Kbd> add</span><span><Kbd>X</Kbd> not the client's</span><span><Kbd>M</Kbd> map to a song</span><span><Kbd>U</Kbd> undo</span><span><Kbd>/</Kbd> search</span><span><Kbd>W</Kbd> lock the list</span></div>}
+            {help && <div className="rv-keys"><span><Kbd>↑</Kbd><Kbd>↓</Kbd> move</span><span><Kbd>Enter</Kbd> accept</span><span><Kbd>S</Kbd> same</span><span><Kbd>N</Kbd> add</span><span><Kbd>X</Kbd> not the client's</span><span><Kbd>M</Kbd> map to a song</span><span><Kbd>U</Kbd> undo</span><span><Kbd>/</Kbd> search</span><span><Kbd>W</Kbd> lock the list</span><span><Kbd>H</Kbd> summary (⋯)</span></div>}
             <div className="rv-list-tools">
               {(section === 'songs' || section === 'new') && <Dropdown className="rv-dd" label="Which songs" value={show} onChange={(v) => { setShow(v); setSelectedId(null) }} options={[
                 { value: 'all', label: <ListOpt name="Show all" count={showCount('all')} />, hint: section === 'songs' ? 'Every song name' : 'Every song not in the LNV' },

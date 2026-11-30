@@ -2,6 +2,28 @@
  *  its CHANGELOG entry, cut at its semicolons. No React here: unit-tested in Node. */
 
 export const POINTS: Record<string, string[]> = {
+  '2.1.2': [
+    'Review songs: the stage bar (Mark as completed, Download stage 1 LNV) is in the ⋯ menu too.',
+    'The tabs are now right under the client name – more room for the songs.',
+    'Step 3 "Mark as completed" opens it. A dot on ⋯: answers changed – complete again.',
+  ],
+  '2.1.1': [
+    'Review songs: the summary under the tabs is now the ⋯ button at the end of the tabs (or H).',
+    'It opens over the songs: lists, Download Excel, progress and the last updated song.',
+    'Esc, H or a click elsewhere closes it – the songs keep the room.',
+  ],
+  '2.1.0': [
+    'Review songs: the ⇈ button at the end of the tabs (or the H key) hides the summary below them.',
+    'Hidden: lists, Download Excel, progress and last updated song – the songs get the room.',
+    'Press it again (or H) to show the summary. Your choice is kept in this browser.',
+  ],
+  '2.0.2': [
+    'Laptop screens (like 1366×768): smaller text, buttons and sidebar – more of each page fits.',
+    'Short screens: the review no longer scrolls past the bottom. Big screens look the same.',
+  ],
+  '2.0.1': [
+    'Docker: opening a client no longer fails with an error when the uploads folder was new.',
+  ],
   '2.0.0': [
     'Every match starts in To check, compared with the main version found from Muso.',
     'Under every match: Original · Other version · Delete. The suggested one is ringed.',

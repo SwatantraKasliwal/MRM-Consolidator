@@ -15,7 +15,9 @@ frontend/dist/
 *.tsbuildinfo
 
 # Django runtime data
-backend/media/
+# Uploads are ignored, but the empty folder is kept so Docker does not create it as root (HTTP 500 on uploads).
+backend/media/*
+!backend/media/.gitkeep
 backend/staticfiles/
 backend/cache/
 
