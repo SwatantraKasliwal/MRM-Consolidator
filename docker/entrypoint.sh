@@ -2,6 +2,11 @@
 # Prepare the data volume, then start the server.
 set -e
 mkdir -p "$MRM_DATA_DIR/media"
+# ./backend/media is bind-mounted here; if Docker created it, it belongs to root and every upload fails with HTTP 500.
+if [ ! -w "$MRM_DATA_DIR/media" ]; then
+  echo "WARNING: $MRM_DATA_DIR/media is not writable by uid $(id -u) - uploads will fail (HTTP 500)." >&2
+  echo "  Fix: docker compose exec -u root mrm chown mrm:mrm $MRM_DATA_DIR/media" >&2
+fi
 
 # No secret key given? Create one once and keep it in the data volume so logins survive restarts.
 if [ -z "$MRM_SECRET_KEY" ]; then

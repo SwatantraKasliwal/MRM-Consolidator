@@ -529,7 +529,8 @@ export function ConfirmDialog({ open, title, children, confirmLabel = 'Delete', 
     return () => window.removeEventListener('keydown', onKey)
   }, [open, busy, onCancel])
   if (!open) return null
-  return (
+  // on the page's top layer: a dialog opened from a menu or panel is not held under it
+  return createPortal(
     <div className="modal-backdrop" onClick={() => !busy && onCancel()}>
       <div className="modal" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className={`modal-icon ${tone}`}>{tone === 'danger' ? <Trash2 size={20} /> : <Check size={20} />}</div>
@@ -541,6 +542,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel = 'Delete', 
             onClick={async () => { setBusy(true); try { await onConfirm() } finally { setBusy(false) } }}>{confirmLabel}</Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

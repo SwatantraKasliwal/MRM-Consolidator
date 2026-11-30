@@ -1,5 +1,20 @@
 # MRM changelog
 
+## 2.1.2 – 2026-11-30 (patch)
+- Review songs: the stage bar (Mark as completed, Download stage 1 LNV) is in the ⋯ menu too – more room for the songs
+
+## 2.1.1 – 2026-11-30 (patch)
+- Review songs: the summary under the tabs is now a ⋯ menu at the end of the tabs – the songs get that room
+
+## 2.1.0 – 2026-11-30 (minor)
+- Review songs: Hide summary button (or H) folds the lists, Download Excel, progress and last updated song for more room
+
+## 2.0.2 – 2026-11-30 (patch)
+- Fits laptop screens: text, buttons and the sidebar shrink on desktops smaller than 1600x900 (e.g. 1366x768)
+
+## 2.0.1 – 2026-11-30 (patch)
+- Fixed HTTP 500 when opening a client in Docker: the uploads folder is no longer created as root
+
 ## 2.0.0 – 2026-11-28 (major)
 - Step 2 song mapping rebuilt: To check against the main version, Original (first = the row, others its alternative titles), Other version (own row), Delete; preview in LNV, Save to LNV marks a song completed
 
